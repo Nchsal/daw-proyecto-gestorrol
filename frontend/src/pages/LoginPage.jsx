@@ -9,9 +9,10 @@ export function LoginPage() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
 
-  // Estados controlados del formulario y del mensaje de error
+  // Estados controlados del formulario, visibilidad de clave y mensajes
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   // Detecta si venimos de una sesión expirada (/login?expired=true)
@@ -77,15 +78,25 @@ export function LoginPage() {
 
         <div className="form-group">
           <label htmlFor="login-password">Contraseña</label>
-          <input
-            id="login-password"
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-            disabled={loading}
-          />
+          <div className="password-field">
+            <input
+              id="login-password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              disabled={loading}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              disabled={loading}
+              aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            >
+              {showPassword ? 'Ocultar' : 'Mostrar'}
+            </button>
+          </div>
         </div>
 
         <button type="submit" disabled={loading}>
