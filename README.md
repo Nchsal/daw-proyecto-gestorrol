@@ -38,6 +38,9 @@ npm run db:reset
 - **Colección de Pruebas API (Thunder Client):** Exportación de peticiones y aserciones en [docs/api/gestor-rol-api.json](docs/api/gestor-rol-api.json).
 - **Entorno Local de Thunder Client:** Variables de entorno configuradas en [docs/api/env-gestor-rol-local.json](docs/api/env-gestor-rol-local.json).
 
+## 📂 Documentación del Hito 3
+- **Contexto del repositorio:** Arquitectura, mapa de endpoints, modelo de datos y convenciones del proyecto en [Contexto del Repositorio (`contexto_repo.md`)](./contexto_repo.md)
+
 ### Pruebas de API en local
 1. Asegúrate de tener MySQL activo y el backend arrancado (`cd backend && npm run dev`).
 2. En Thunder Client, selecciona el entorno **GestorRol - Local** (o importa [docs/api/env-gestor-rol-local.json](docs/api/env-gestor-rol-local.json) y [docs/api/gestor-rol-api.json](docs/api/gestor-rol-api.json)) y ejecuta primero el login para guardar los tokens en las variables del entorno.
