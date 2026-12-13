@@ -4,6 +4,7 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import { apiClient } from '../services/apiClient';
 import { AsyncStateView } from '../components/AsyncStateView';
 import { StatusToast } from '../components/StatusToast';
+import { SessionAttendancePanel } from '../components/SessionAttendancePanel';
 import { parseApiError } from '../utils/apiErrors';
 
 // Normaliza la respuesta de sesiones para devolver siempre un array
@@ -73,6 +74,9 @@ export function CampaignDetailPage() {
   const [editFieldErrors, setEditFieldErrors] = useState({});
   const [submittingEdit, setSubmittingEdit] = useState(false);
 
+  // Sesión seleccionada para consultar o editar su asistencia M:N
+  const [attendanceSession, setAttendanceSession] = useState(null);
+
   // Notificación visual compartida (éxito o error)
   const [toast, setToast] = useState(null);
 
@@ -112,7 +116,6 @@ export function CampaignDetailPage() {
       setCampaign(campaignData || null);
       setSessions(loadedSessions);
 
-      // Si el usuario aún no ha tocado el número manualmente, sugerimos siguiente correlativo
       if (!hasEditedSessionNumber) {
         setFormData((prev) => ({
           ...prev,
@@ -135,7 +138,6 @@ export function CampaignDetailPage() {
     loadCampaignAndSessions();
   }, [loadCampaignAndSessions]);
 
-  // Maneja cambios en el formulario de creación
   function handleCreateChange(event) {
     const { name, value } = event.target;
     if (name === 'numeroSesion') {
@@ -153,7 +155,6 @@ export function CampaignDetailPage() {
     }
   }
 
-  // Envía una nueva sesión y actualiza el listado sin recargar la página
   async function handleCreateSession(event) {
     event.preventDefault();
     setSubmittingCreate(true);
@@ -181,7 +182,6 @@ export function CampaignDetailPage() {
         await loadCampaignAndSessions();
       }
 
-      // Preparamos el formulario de alta con el nuevo correlativo siguiente
       const nextNum = getNextSessionNumber(updatedList);
       setFormData(buildCreateForm(nextNum));
       setHasEditedSessionNumber(false);
@@ -202,21 +202,18 @@ export function CampaignDetailPage() {
     }
   }
 
-  // Abre el formulario de edición para la sesión seleccionada
   function startEditingSession(session) {
     setEditingSessionId(session.id);
     setEditFormData(buildEditForm(session));
     setEditFieldErrors({});
   }
 
-  // Cancela la edición en curso y limpia estados temporales
   function cancelEditingSession() {
     setEditingSessionId(null);
     setEditFormData(null);
     setEditFieldErrors({});
   }
 
-  // Maneja cambios en el formulario de edición
   function handleEditChange(event) {
     const { name, value } = event.target;
     setEditFormData((prev) => ({ ...prev, [name]: value }));
@@ -230,7 +227,6 @@ export function CampaignDetailPage() {
     }
   }
 
-  // Guarda los cambios de una sesión mediante PATCH /sesiones/:id
   async function handleUpdateSession(event, sessionId) {
     event.preventDefault();
     if (!editFormData) return;
@@ -284,7 +280,6 @@ export function CampaignDetailPage() {
         <Link to="/">← Volver a campañas</Link>
       </div>
 
-      {/* Notificación de estado para altas y ediciones */}
       <StatusToast toast={toast} onClose={() => setToast(null)} />
 
       <header className="page-header">
@@ -296,7 +291,6 @@ export function CampaignDetailPage() {
         </button>
       </header>
 
-      {/* Formulario para crear una nueva sesión */}
       <section className="session-form-section" aria-labelledby="new-session-heading">
         <h2 id="new-session-heading">Nueva sesión</h2>
         <form onSubmit={handleCreateSession} noValidate>
@@ -364,7 +358,6 @@ export function CampaignDetailPage() {
         </form>
       </section>
 
-      {/* Listado de sesiones con edición reactiva */}
       <section className="sessions-list-section" aria-labelledby="sessions-heading">
         <h2 id="sessions-heading">Sesiones registradas</h2>
 
@@ -379,6 +372,7 @@ export function CampaignDetailPage() {
           <ul className="sessions-list">
             {sessions.map((sesion) => {
               const isEditingThis = editingSessionId === sesion.id && editFormData;
+              const isAttendanceOpen = attendanceSession?.id === sesion.id;
 
               return (
                 <li key={sesion.id} className="session-card">
@@ -478,13 +472,33 @@ export function CampaignDetailPage() {
                           <strong>Eventos principales:</strong> {sesion.eventosPrincipales}
                         </p>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => startEditingSession(sesion)}
-                        disabled={submittingCreate || submittingEdit}
-                      >
-                        Editar
-                      </button>
+                      <div className="session-actions">
+                        <button
+                          type="button"
+                          onClick={() => startEditingSession(sesion)}
+                          disabled={submittingCreate || submittingEdit}
+                        >
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAttendanceSession((prev) =>
+                              prev?.id === sesion.id ? null : sesion
+                            )
+                          }
+                          disabled={submittingCreate || submittingEdit}
+                        >
+                          {isAttendanceOpen ? 'Ocultar asistencia' : 'Asistencia'}
+                        </button>
+                      </div>
+
+                      {isAttendanceOpen && (
+                        <SessionAttendancePanel
+                          session={sesion}
+                          onClose={() => setAttendanceSession(null)}
+                        />
+                      )}
                     </>
                   )}
                 </li>
