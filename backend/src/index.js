@@ -6,6 +6,7 @@ import authRoutes from './routes/authRoutes.js';
 import campanaRoutes from './routes/campanaRoutes.js';
 import sesionRoutes from './routes/sesionRoutes.js';
 import secretoMasterRoutes from './routes/secretoMasterRoutes.js';
+import personajeRoutes from './routes/personajeRoutes.js';
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -17,6 +18,7 @@ app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/campanas', campanaRoutes);
 app.use('/api/v1/sesiones', sesionRoutes);
 app.use('/api/v1/secretos-master', secretoMasterRoutes);
+app.use('/api/v1/personajes', personajeRoutes);
 
 // Ruta de comprobación de estado
 app.get('/api/v1/health', (req, res) => {

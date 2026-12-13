@@ -1,6 +1,8 @@
 // backend/src/controllers/sesionController.js
 import { obtenerCampanaBasicaService } from '../services/campanaService.js';
 import {
+  obtenerAsistenciaPorSesionService,
+  guardarAsistenciaSesionService,
   obtenerSesionesPorCampanaService,
   obtenerSesionPorIdService,
   crearSesionService,
@@ -348,6 +350,128 @@ export const eliminarSesion = async (req, res, next) => {
 
     return res.status(200).json({
       message: "Sesión eliminada con éxito"
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const obtenerAsistenciaSesion = async (req, res, next) => {
+  try {
+    const sesionId = parsearEnteroPositivo(req.params.id, 'id', req, res);
+    if (!sesionId) return;
+
+    const sesion = await obtenerSesionPorIdService(sesionId);
+    if (!sesion) {
+      return res.status(404).json({
+        type: 'https://api.cifpaviles.es/errors/not-found',
+        title: 'Recurso No Encontrado',
+        status: 404,
+        detail: `La sesión con ID ${sesionId} no existe en el sistema.`,
+        instance: req.originalUrl,
+        timestamp: new Date().toISOString(),
+      });
+    }
+
+    if (!tienePermisoSobreCampana(req.user, sesion.campana.usuarioId)) {
+      return res.status(403).json({
+        type: 'https://api.cifpaviles.es/errors/forbidden',
+        title: 'Acceso Prohibido (Anti-BOLA)',
+        status: 403,
+        detail: 'No tienes permisos para consultar la asistencia de esta sesión.',
+        instance: req.originalUrl,
+        timestamp: new Date().toISOString(),
+      });
+    }
+
+    const asistencia = await obtenerAsistenciaPorSesionService(sesionId, sesion.campanaId);
+    return res.status(200).json({
+      message: 'Asistencia obtenida con éxito',
+      data: asistencia,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const guardarAsistenciaSesion = async (req, res, next) => {
+  try {
+    const sesionId = parsearEnteroPositivo(req.params.id, 'id', req, res);
+    if (!sesionId) return;
+
+    const sesion = await obtenerSesionPorIdService(sesionId);
+    if (!sesion) {
+      return res.status(404).json({
+        type: 'https://api.cifpaviles.es/errors/not-found',
+        title: 'Recurso No Encontrado',
+        status: 404,
+        detail: `La sesión con ID ${sesionId} no existe en el sistema.`,
+        instance: req.originalUrl,
+        timestamp: new Date().toISOString(),
+      });
+    }
+
+    if (!tienePermisoSobreCampana(req.user, sesion.campana.usuarioId)) {
+      return res.status(403).json({
+        type: 'https://api.cifpaviles.es/errors/forbidden',
+        title: 'Acceso Prohibido (Anti-BOLA)',
+        status: 403,
+        detail: 'No tienes permisos para modificar la asistencia de esta sesión.',
+        instance: req.originalUrl,
+        timestamp: new Date().toISOString(),
+      });
+    }
+
+    const { asistencias } = req.body;
+    if (!Array.isArray(asistencias)) {
+      return res.status(422).json({
+        type: 'https://api.cifpaviles.es/errors/validation-failed',
+        title: 'Error de Validación',
+        status: 422,
+        detail: "El campo 'asistencias' debe ser un array de objetos { personajeId, presente }.",
+        instance: req.originalUrl,
+        timestamp: new Date().toISOString(),
+      });
+    }
+
+    // Validamos formato y que todos los personajes pertenezcan a la misma campaña
+    const listaActual = await obtenerAsistenciaPorSesionService(sesionId, sesion.campanaId);
+    const idsValidosCampana = new Set(listaActual.map((item) => item.personajeId));
+
+    for (const item of asistencias) {
+      const pjId = Number(item?.personajeId);
+      if (!Number.isInteger(pjId) || pjId <= 0 || typeof item?.presente !== 'boolean') {
+        return res.status(422).json({
+          type: 'https://api.cifpaviles.es/errors/validation-failed',
+          title: 'Error de Validación',
+          status: 422,
+          detail: "Cada elemento de 'asistencias' requiere 'personajeId' entero positivo y 'presente' booleano.",
+          instance: req.originalUrl,
+          timestamp: new Date().toISOString(),
+        });
+      }
+
+      if (!idsValidosCampana.has(pjId)) {
+        return res.status(422).json({
+          type: 'https://api.cifpaviles.es/errors/validation-failed',
+          title: 'Error de Validación',
+          status: 422,
+          detail: `El personaje con ID ${pjId} no pertenece a la campaña de esta sesión.`,
+          instance: req.originalUrl,
+          timestamp: new Date().toISOString(),
+        });
+      }
+    }
+
+    const asistenciaActualizada = await guardarAsistenciaSesionService(
+      sesionId,
+      sesion.campanaId,
+      asistencias
+    );
+
+    return res.status(200).json({
+      message: 'Asistencia actualizada con éxito',
+      data: asistenciaActualizada,
     });
   } catch (error) {
     next(error);

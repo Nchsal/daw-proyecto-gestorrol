@@ -2,6 +2,8 @@
 import { Router } from 'express';
 import {
   obtenerSesionesPorCampana,
+  obtenerAsistenciaSesion,
+  guardarAsistenciaSesion,
   crearSesion,
   obtenerSesionPorId,
   actualizarSesion,
@@ -20,5 +22,9 @@ router.get('/:id', authGuard, obtenerSesionPorId);
 router.patch('/:id', authGuard, actualizarSesion);
 router.put('/:id', authGuard, actualizarSesion);
 router.delete('/:id', authGuard, eliminarSesion);
+
+// Rutas de asistencia M:N de una sesión
+router.get('/:id/asistencia', authGuard, obtenerAsistenciaSesion);
+router.put('/:id/asistencia', authGuard, guardarAsistenciaSesion);
 
 export default router;
