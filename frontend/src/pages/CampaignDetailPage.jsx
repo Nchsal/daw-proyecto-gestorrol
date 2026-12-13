@@ -1,20 +1,12 @@
 // frontend/src/pages/CampaignDetailPage.jsx
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { apiClient } from '../services/apiClient';
 import { AsyncStateView } from '../components/AsyncStateView';
 import { StatusToast } from '../components/StatusToast';
 import { parseApiError } from '../utils/apiErrors';
 
-// Valores iniciales limpios para resetear el formulario tras crear una sesión
-const INITIAL_FORM = {
-  numeroSesion: '',
-  fecha: '',
-  resumen: '',
-  eventosPrincipales: '',
-};
-
-// Normaliza la respuesta de sesiones por si viene como array directo o dentro de `data` / `sesiones`
+// Normaliza la respuesta de sesiones para devolver siempre un array
 function extractSessions(payload) {
   if (Array.isArray(payload)) return payload;
   if (Array.isArray(payload?.data)) return payload.data;
@@ -22,32 +14,88 @@ function extractSessions(payload) {
   return [];
 }
 
-// Formatea fechas ISO o Date a YYYY-MM-DD para mostrarlas limpias en pantalla
+// Formatea fechas ISO o Date a YYYY-MM-DD para mostrarlas y rellenar inputs tipo date
 function formatDate(rawDate) {
   if (!rawDate) return '';
   return String(rawDate).slice(0, 10);
 }
 
+// Calcula el siguiente número correlativo a partir de las sesiones existentes
+function getNextSessionNumber(sessions) {
+  if (!Array.isArray(sessions) || sessions.length === 0) return 1;
+  const maxNum = sessions.reduce((max, s) => {
+    const num = Number(s?.numeroSesion);
+    return Number.isFinite(num) && num > max ? num : max;
+  }, 0);
+  return maxNum + 1;
+}
+
+// Crea un estado inicial para el formulario de alta
+function buildCreateForm(nextNumber = 1) {
+  return {
+    numeroSesion: String(nextNumber),
+    fecha: '',
+    resumen: '',
+    eventosPrincipales: '',
+  };
+}
+
+// Crea un estado inicial para editar una sesión existente
+function buildEditForm(session) {
+  return {
+    numeroSesion: session?.numeroSesion != null ? String(session.numeroSesion) : '',
+    fecha: formatDate(session?.fecha),
+    resumen: session?.resumen ?? '',
+    eventosPrincipales: session?.eventosPrincipales ?? '',
+  };
+}
+
 export function CampaignDetailPage() {
-  // Obtenemos el ID de campaña desde la URL (/campanas/:id)
   const { id } = useParams();
-  // Recuperamos la campaña pasada desde CampaignsPage (si venimos navegando desde allí)
   const location = useLocation();
   const initialCampaign = location.state?.campaign || null;
 
-  // Estados de datos de la campaña y de su historial de sesiones
+  // Estados de la campaña y el listado de sesiones
   const [campaign, setCampaign] = useState(initialCampaign);
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Estados del formulario de alta de sesión, errores por campo (422), envío y notificación toast
-  const [formData, setFormData] = useState(INITIAL_FORM);
-  const [fieldErrors, setFieldErrors] = useState({});
-  const [submitting, setSubmitting] = useState(false);
+  // Estados del formulario de creación de sesión
+  const [formData, setFormData] = useState(() => buildCreateForm(1));
+  const [hasEditedSessionNumber, setHasEditedSessionNumber] = useState(false);
+  const [createFieldErrors, setCreateFieldErrors] = useState({});
+  const [submittingCreate, setSubmittingCreate] = useState(false);
+
+  // Estados para editar una sesión existente
+  const [editingSessionId, setEditingSessionId] = useState(null);
+  const [editFormData, setEditFormData] = useState(null);
+  const [editFieldErrors, setEditFieldErrors] = useState({});
+  const [submittingEdit, setSubmittingEdit] = useState(false);
+
+  // Notificación visual compartida (éxito o error)
   const [toast, setToast] = useState(null);
 
-  // Carga en paralelo el detalle de la campaña y las sesiones asociadas a ese campanaId
+  // Último número de sesión registrado en la campaña actual
+  const lastSessionNumber = useMemo(() => {
+    if (sessions.length === 0) return 0;
+    return sessions.reduce((max, s) => {
+      const num = Number(s?.numeroSesion);
+      return Number.isFinite(num) && num > max ? num : max;
+    }, 0);
+  }, [sessions]);
+
+  // Aviso si el número introducido en el alta es menor o igual al último existente
+  const lowSessionNumberWarning = useMemo(() => {
+    if (lastSessionNumber === 0) return '';
+    const entered = Number(formData.numeroSesion);
+    if (Number.isInteger(entered) && entered > 0 && entered <= lastSessionNumber) {
+      return `Aviso: la última sesión registrada es la #${lastSessionNumber}. Lo habitual es usar al menos la #${lastSessionNumber + 1}.`;
+    }
+    return '';
+  }, [formData.numeroSesion, lastSessionNumber]);
+
+  // Carga en paralelo los datos de la campaña y sus sesiones
   const loadCampaignAndSessions = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -59,10 +107,19 @@ export function CampaignDetailPage() {
       ]);
 
       const campaignData = campaignRes.data?.data ?? campaignRes.data;
+      const loadedSessions = extractSessions(sessionsRes.data);
+
       setCampaign(campaignData || null);
-      setSessions(extractSessions(sessionsRes.data));
+      setSessions(loadedSessions);
+
+      // Si el usuario aún no ha tocado el número manualmente, sugerimos siguiente correlativo
+      if (!hasEditedSessionNumber) {
+        setFormData((prev) => ({
+          ...prev,
+          numeroSesion: String(getNextSessionNumber(loadedSessions)),
+        }));
+      }
     } catch (err) {
-      // Traducimos errores de red o RFC 9457 (400, 403, 404, 500) a un mensaje comprensible
       const parsed = parseApiError(
         err,
         'No se pudo cargar el detalle de la campaña o sus sesiones.'
@@ -72,20 +129,23 @@ export function CampaignDetailPage() {
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, hasEditedSessionNumber]);
 
-  // Lanza la carga inicial cuando cambia el parámetro `id` de la ruta
   useEffect(() => {
     loadCampaignAndSessions();
   }, [loadCampaignAndSessions]);
 
-  // Actualiza el campo correspondiente del formulario y limpia su error 422 si el usuario lo corrige
-  function handleChange(event) {
+  // Maneja cambios en el formulario de creación
+  function handleCreateChange(event) {
     const { name, value } = event.target;
+    if (name === 'numeroSesion') {
+      setHasEditedSessionNumber(true);
+    }
+
     setFormData((prev) => ({ ...prev, [name]: value }));
 
-    if (fieldErrors[name]) {
-      setFieldErrors((prev) => {
+    if (createFieldErrors[name]) {
+      setCreateFieldErrors((prev) => {
         const copy = { ...prev };
         delete copy[name];
         return copy;
@@ -93,14 +153,13 @@ export function CampaignDetailPage() {
     }
   }
 
-  // Envía la nueva sesión a la API, actualiza el estado en caliente sin F5 y muestra el toast
+  // Envía una nueva sesión y actualiza el listado sin recargar la página
   async function handleCreateSession(event) {
     event.preventDefault();
-    setSubmitting(true);
-    setFieldErrors({});
+    setSubmittingCreate(true);
+    setCreateFieldErrors({});
     setToast(null);
 
-    // Construimos el payload respetando los tipos esperados por el backend
     const payload = {
       numeroSesion: Number(formData.numeroSesion),
       fecha: formData.fecha,
@@ -114,30 +173,110 @@ export function CampaignDetailPage() {
       const response = await apiClient.post(`/sesiones/campana/${id}`, payload);
       const createdSession = response.data?.data ?? response.data;
 
-      // Añadimos la sesión creada al listado sin recargar toda la página
+      let updatedList = sessions;
       if (createdSession) {
-        setSessions((prev) => [...prev, createdSession]);
+        updatedList = [...sessions, createdSession];
+        setSessions(updatedList);
       } else {
         await loadCampaignAndSessions();
       }
 
-      setFormData(INITIAL_FORM);
+      // Preparamos el formulario de alta con el nuevo correlativo siguiente
+      const nextNum = getNextSessionNumber(updatedList);
+      setFormData(buildCreateForm(nextNum));
+      setHasEditedSessionNumber(false);
+
       setToast({
         type: 'success',
         message: response.data?.message || 'Sesión creada con éxito.',
       });
     } catch (err) {
-      // Extrae errores por campo (422) si existen y muestra el aviso de error
       const parsed = parseApiError(err, 'No se pudo crear la sesión.');
-      setFieldErrors(parsed.fieldErrors);
+      setCreateFieldErrors(parsed.fieldErrors);
       setToast({
         type: 'error',
         message: parsed.message,
       });
     } finally {
-      setSubmitting(false);
+      setSubmittingCreate(false);
     }
   }
+
+  // Abre el formulario de edición para la sesión seleccionada
+  function startEditingSession(session) {
+    setEditingSessionId(session.id);
+    setEditFormData(buildEditForm(session));
+    setEditFieldErrors({});
+  }
+
+  // Cancela la edición en curso y limpia estados temporales
+  function cancelEditingSession() {
+    setEditingSessionId(null);
+    setEditFormData(null);
+    setEditFieldErrors({});
+  }
+
+  // Maneja cambios en el formulario de edición
+  function handleEditChange(event) {
+    const { name, value } = event.target;
+    setEditFormData((prev) => ({ ...prev, [name]: value }));
+
+    if (editFieldErrors[name]) {
+      setEditFieldErrors((prev) => {
+        const copy = { ...prev };
+        delete copy[name];
+        return copy;
+      });
+    }
+  }
+
+  // Guarda los cambios de una sesión mediante PATCH /sesiones/:id
+  async function handleUpdateSession(event, sessionId) {
+    event.preventDefault();
+    if (!editFormData) return;
+
+    setSubmittingEdit(true);
+    setEditFieldErrors({});
+    setToast(null);
+
+    const payload = {
+      numeroSesion: Number(editFormData.numeroSesion),
+      fecha: editFormData.fecha,
+      resumen: editFormData.resumen.trim() === '' ? null : editFormData.resumen.trim(),
+      eventosPrincipales:
+        editFormData.eventosPrincipales.trim() === ''
+          ? null
+          : editFormData.eventosPrincipales.trim(),
+    };
+
+    try {
+      const response = await apiClient.patch(`/sesiones/${sessionId}`, payload);
+      const updatedSession = response.data?.data ?? response.data;
+
+      setSessions((prev) =>
+        prev.map((item) =>
+          item.id === sessionId ? (updatedSession ? { ...item, ...updatedSession } : item) : item
+        )
+      );
+
+      cancelEditingSession();
+      setToast({
+        type: 'success',
+        message: response.data?.message || 'Sesión actualizada con éxito.',
+      });
+    } catch (err) {
+      const parsed = parseApiError(err, 'No se pudo actualizar la sesión.');
+      setEditFieldErrors(parsed.fieldErrors);
+      setToast({
+        type: 'error',
+        message: parsed.message,
+      });
+    } finally {
+      setSubmittingEdit(false);
+    }
+  }
+
+  const isBusy = loading || submittingCreate || submittingEdit;
 
   return (
     <section className="campaign-detail-page">
@@ -145,19 +284,19 @@ export function CampaignDetailPage() {
         <Link to="/">← Volver a campañas</Link>
       </div>
 
-      {/* Notificación visual de éxito o error tras enviar el formulario */}
+      {/* Notificación de estado para altas y ediciones */}
       <StatusToast toast={toast} onClose={() => setToast(null)} />
 
       <header className="page-header">
         <h1>{campaign?.nombre || `Campaña #${id}`}</h1>
         {campaign?.sistemaJuego && <p>Sistema: {campaign.sistemaJuego}</p>}
         {campaign?.descripcion && <p>{campaign.descripcion}</p>}
-        <button type="button" onClick={loadCampaignAndSessions} disabled={loading || submitting}>
+        <button type="button" onClick={loadCampaignAndSessions} disabled={isBusy}>
           Recargar sesiones
         </button>
       </header>
 
-      {/* Formulario de alta de sesión */}
+      {/* Formulario para crear una nueva sesión */}
       <section className="session-form-section" aria-labelledby="new-session-heading">
         <h2 id="new-session-heading">Nueva sesión</h2>
         <form onSubmit={handleCreateSession} noValidate>
@@ -170,10 +309,11 @@ export function CampaignDetailPage() {
               min="1"
               required
               value={formData.numeroSesion}
-              onChange={handleChange}
-              disabled={submitting}
+              onChange={handleCreateChange}
+              disabled={submittingCreate}
             />
-            {fieldErrors.numeroSesion && <p role="alert">{fieldErrors.numeroSesion}</p>}
+            {lowSessionNumberWarning && <p role="status">{lowSessionNumberWarning}</p>}
+            {createFieldErrors.numeroSesion && <p role="alert">{createFieldErrors.numeroSesion}</p>}
           </div>
 
           <div>
@@ -184,10 +324,10 @@ export function CampaignDetailPage() {
               type="date"
               required
               value={formData.fecha}
-              onChange={handleChange}
-              disabled={submitting}
+              onChange={handleCreateChange}
+              disabled={submittingCreate}
             />
-            {fieldErrors.fecha && <p role="alert">{fieldErrors.fecha}</p>}
+            {createFieldErrors.fecha && <p role="alert">{createFieldErrors.fecha}</p>}
           </div>
 
           <div>
@@ -197,10 +337,10 @@ export function CampaignDetailPage() {
               name="resumen"
               rows="3"
               value={formData.resumen}
-              onChange={handleChange}
-              disabled={submitting}
+              onChange={handleCreateChange}
+              disabled={submittingCreate}
             />
-            {fieldErrors.resumen && <p role="alert">{fieldErrors.resumen}</p>}
+            {createFieldErrors.resumen && <p role="alert">{createFieldErrors.resumen}</p>}
           </div>
 
           <div>
@@ -210,22 +350,21 @@ export function CampaignDetailPage() {
               name="eventosPrincipales"
               rows="2"
               value={formData.eventosPrincipales}
-              onChange={handleChange}
-              disabled={submitting}
+              onChange={handleCreateChange}
+              disabled={submittingCreate}
             />
-            {fieldErrors.eventosPrincipales && (
-              <p role="alert">{fieldErrors.eventosPrincipales}</p>
+            {createFieldErrors.eventosPrincipales && (
+              <p role="alert">{createFieldErrors.eventosPrincipales}</p>
             )}
           </div>
 
-          {/* Bloqueamos el botón mientras se envía para prevenir dobles peticiones */}
-          <button type="submit" disabled={submitting}>
-            {submitting ? 'Guardando sesión...' : 'Crear sesión'}
+          <button type="submit" disabled={submittingCreate}>
+            {submittingCreate ? 'Guardando sesión...' : 'Crear sesión'}
           </button>
         </form>
       </section>
 
-      {/* Listado de sesiones con sus estados de carga, error y vacío */}
+      {/* Listado de sesiones con edición reactiva */}
       <section className="sessions-list-section" aria-labelledby="sessions-heading">
         <h2 id="sessions-heading">Sesiones registradas</h2>
 
@@ -238,20 +377,119 @@ export function CampaignDetailPage() {
           emptyMessage="Esta campaña aún no tiene sesiones registradas."
         >
           <ul className="sessions-list">
-            {sessions.map((sesion) => (
-              <li key={sesion.id} className="session-card">
-                <h3>
-                  Sesión #{sesion.numeroSesion}
-                  {sesion.fecha ? ` — ${formatDate(sesion.fecha)}` : ''}
-                </h3>
-                {sesion.resumen && <p>{sesion.resumen}</p>}
-                {sesion.eventosPrincipales && (
-                  <p>
-                    <strong>Eventos principales:</strong> {sesion.eventosPrincipales}
-                  </p>
-                )}
-              </li>
-            ))}
+            {sessions.map((sesion) => {
+              const isEditingThis = editingSessionId === sesion.id && editFormData;
+
+              return (
+                <li key={sesion.id} className="session-card">
+                  {isEditingThis ? (
+                    <form
+                      onSubmit={(e) => handleUpdateSession(e, sesion.id)}
+                      noValidate
+                      className="session-edit-form"
+                    >
+                      <h3>Editando sesión #{sesion.numeroSesion}</h3>
+
+                      <div>
+                        <label htmlFor={`edit-numero-${sesion.id}`}>Número de sesión</label>
+                        <input
+                          id={`edit-numero-${sesion.id}`}
+                          name="numeroSesion"
+                          type="number"
+                          min="1"
+                          required
+                          value={editFormData.numeroSesion}
+                          onChange={handleEditChange}
+                          disabled={submittingEdit}
+                        />
+                        {editFieldErrors.numeroSesion && (
+                          <p role="alert">{editFieldErrors.numeroSesion}</p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label htmlFor={`edit-fecha-${sesion.id}`}>Fecha</label>
+                        <input
+                          id={`edit-fecha-${sesion.id}`}
+                          name="fecha"
+                          type="date"
+                          required
+                          value={editFormData.fecha}
+                          onChange={handleEditChange}
+                          disabled={submittingEdit}
+                        />
+                        {editFieldErrors.fecha && <p role="alert">{editFieldErrors.fecha}</p>}
+                      </div>
+
+                      <div>
+                        <label htmlFor={`edit-resumen-${sesion.id}`}>Resumen</label>
+                        <textarea
+                          id={`edit-resumen-${sesion.id}`}
+                          name="resumen"
+                          rows="3"
+                          value={editFormData.resumen}
+                          onChange={handleEditChange}
+                          disabled={submittingEdit}
+                        />
+                        {editFieldErrors.resumen && (
+                          <p role="alert">{editFieldErrors.resumen}</p>
+                        )}
+                      </div>
+
+                      <div>
+                        <label htmlFor={`edit-eventos-${sesion.id}`}>
+                          Eventos principales
+                        </label>
+                        <textarea
+                          id={`edit-eventos-${sesion.id}`}
+                          name="eventosPrincipales"
+                          rows="2"
+                          value={editFormData.eventosPrincipales}
+                          onChange={handleEditChange}
+                          disabled={submittingEdit}
+                        />
+                        {editFieldErrors.eventosPrincipales && (
+                          <p role="alert">{editFieldErrors.eventosPrincipales}</p>
+                        )}
+                      </div>
+
+                      <div className="session-edit-actions">
+                        <button type="submit" disabled={submittingEdit}>
+                          {submittingEdit ? 'Guardando cambios...' : 'Guardar cambios'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={cancelEditingSession}
+                          disabled={submittingEdit}
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <>
+                      <h3>
+                        Sesión #{sesion.numeroSesion}
+                        {sesion.fecha ? ` — ${formatDate(sesion.fecha)}` : ''}
+                      </h3>
+                      {sesion.resumen && <p>{sesion.resumen}</p>}
+                      {sesion.eventosPrincipales && (
+                        <p>
+                          <strong>Eventos principales:</strong> {sesion.eventosPrincipales}
+                        </p>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => startEditingSession(sesion)}
+                        disabled={submittingCreate || submittingEdit}
+                      >
+                        Editar
+                      </button>
+                    </>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </AsyncStateView>
       </section>
