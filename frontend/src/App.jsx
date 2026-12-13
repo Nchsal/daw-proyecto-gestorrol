@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { LoginPage } from './pages/LoginPage';
 import { CampaignsPage } from './pages/CampaignsPage';
+import { CampaignDetailPage } from './pages/CampaignDetailPage';
 
 // Pequeña barra superior para mantener visibles los datos de sesión y el cierre de sesión
 function SessionBar() {
@@ -38,6 +39,15 @@ export function App() {
                 <>
                   <SessionBar />
                   <CampaignsPage />
+                </>
+              }
+            />
+            <Route
+              path="/campanas/:id"
+              element={
+                <>
+                  <SessionBar />
+                  <CampaignDetailPage />
                 </>
               }
             />

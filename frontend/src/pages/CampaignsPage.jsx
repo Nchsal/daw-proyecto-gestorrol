@@ -1,12 +1,12 @@
 // frontend/src/pages/CampaignsPage.jsx
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { apiClient } from '../services/apiClient';
 import { AsyncStateView } from '../components/AsyncStateView';
 
-
 /**
- * Normaliza la respuesta de la API para devolver siempre un array de campañas,
- * tanto si el backend responde con el array directo como si lo envuelve en un objeto.
+ * Normaliza el cuerpo de la respuesta de la API para devolver siempre un array,
+ * independientemente de si el backend responde con el array directo o envuelto en una propiedad.
  */
 function extractCampaigns(payload) {
   if (Array.isArray(payload)) {
@@ -22,24 +22,25 @@ function extractCampaigns(payload) {
 }
 
 export function CampaignsPage() {
-  // Estados principales para controlar la petición asíncrona y la lista de datos
+  // Estado con la lista de campañas devueltas por el backend
   const [campaigns, setCampaigns] = useState([]);
+  // Indica si hay una petición de carga en curso para mostrar el estado de carga
   const [loading, setLoading] = useState(true);
+  // Guarda un mensaje legible si falla la petición (red, 4xx o 5xx)
   const [error, setError] = useState('');
 
-  // Memorizamos la función con useCallback para poder reutilizarla tanto en useEffect
-  // como en el botón "Reintentar" sin provocar bucles de re-renderizado
+  // Memorizamos la función con useCallback para poder invocarla tanto en useEffect
+  // como al pulsar "Recargar" o "Reintentar" sin recrear la función en cada render
   const fetchCampaigns = useCallback(async () => {
-    // Reiniciamos el estado antes de cada intento de carga
     setLoading(true);
     setError('');
 
     try {
-      // apiClient ya añade la baseURL y la cabecera Authorization: Bearer <token>
+      // apiClient ya incluye la URL base (/api/v1) y el token Bearer si existe sesión activa
       const response = await apiClient.get('/campanas');
       setCampaigns(extractCampaigns(response.data));
     } catch (err) {
-      // Priorizamos el detalle del error RFC 9457 del backend si existe
+      // Priorizamos el detalle del error RFC 9457 si el backend lo envía
       const message =
         err.response?.data?.detail ||
         err.response?.data?.message ||
@@ -47,12 +48,12 @@ export function CampaignsPage() {
       setError(message);
       setCampaigns([]);
     } finally {
-      // Se ejecuta siempre (tanto si hubo éxito como si falló) para cerrar el estado de carga
+      // Cerramos siempre el estado de carga al terminar (con éxito o error)
       setLoading(false);
     }
   }, []);
 
-  // Lanzamos la carga inicial al montar el componente en pantalla
+  // Ejecuta la carga inicial de campañas al montar el componente
   useEffect(() => {
     fetchCampaigns();
   }, [fetchCampaigns]);
@@ -61,13 +62,13 @@ export function CampaignsPage() {
     <section className="campaigns-page">
       <header className="page-header">
         <h1>Campañas</h1>
-        {/* Desactivamos el botón mientras carga para evitar peticiones duplicadas */}
+        {/* Deshabilitamos el botón mientras carga para evitar envíos o lecturas duplicadas */}
         <button type="button" onClick={fetchCampaigns} disabled={loading}>
           Recargar
         </button>
       </header>
 
-      {/* Delegamos en AsyncStateView el renderizado condicional de carga, error y vacío */}
+      {/* Gestiona de forma centralizada la carga, el error con reintento y el listado vacío */}
       <AsyncStateView
         loading={loading}
         error={error}
@@ -76,13 +77,16 @@ export function CampaignsPage() {
         loadingMessage="Cargando campañas..."
         emptyMessage="No hay campañas disponibles todavía."
       >
-        {/* Este bloque solo se muestra cuando loading es false, no hay error y hay campañas */}
         <ul className="campaigns-list">
           {campaigns.map((campana) => (
             <li key={campana.id} className="campaign-card">
               <h2>{campana.nombre}</h2>
               {campana.sistemaJuego && <p>Sistema: {campana.sistemaJuego}</p>}
               {campana.descripcion && <p>{campana.descripcion}</p>}
+              {/* Navega al detalle de la campaña y pasa el objeto inicial en state para evitar esperar si ya lo tenemos */}
+              <Link to={`/campanas/${campana.id}`} state={{ campaign: campana }}>
+                Ver sesiones
+              </Link>
             </li>
           ))}
         </ul>
