@@ -47,8 +47,9 @@ export function LoginPage() {
 
   return (
     <main className="login-container">
-      <h1>Iniciar sesión</h1>
-      <p>Accede al Gestor de Campañas de Rol</p>
+      <h1>Bienvenido al Gestor de Campañas de Rol</h1>
+      <h2>Iniciar sesión</h2>
+      
 
       {sessionExpired && !errorMsg && (
         <div role="alert" className="alert alert-warning">

@@ -1,111 +1,378 @@
+/* frontend/src/index.css
+ * Base visual minimalista y editorial ("pergamino limpio").
+ * Pensada para alta legibilidad (WCAG AA), un único color de acento
+ * y un despliegue sutil sin sobrecargar en pantallas desde 360px.
+ */
+
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  /* Paleta pergamino limpio (modo claro por defecto) */
+  --bg: #f6f2ea;             /* Papel hueso suave, sin ruido ni textura pesada */
+  --surface: #fcfaf5;        /* Tarjetas y paneles ligeramente más claros */
+  --surface-muted: #ede7da;  /* Cabeceras suaves o zonas secundarias */
+  --text: #2c2722;           /* Tinta oscura cálida (alto contraste sobre #f6f2ea/#fcfaf5) */
+  --text-muted: #5c5349;     /* Texto secundario legible (cumple WCAG AA en tamaños estándar) */
+  --border: #d6cec0;         /* Borde fino editorial */
+  --code-bg: #ebe4d6;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  /* Un único color de acento: cobre/ámbar apagado */
+  --accent: #9a4e1c;
+  --accent-hover: #7d3e14;
+  --accent-bg: rgba(154, 78, 28, 0.1);
+  --accent-border: rgba(154, 78, 28, 0.45);
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
+  /* Estados semánticos sobrios */
+  --danger: #991b1b;
+  --danger-bg: rgba(153, 27, 27, 0.08);
+  --success: #166534;
+  --success-bg: rgba(22, 101, 52, 0.08);
+
+  /* Foco visible claro para navegación con teclado */
+  --focus-ring: #7d3e14;
+
+  /* Tipografía y ritmo */
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --heading: Georgia, 'Times New Roman', serif; /* Toque editorial sobrio en títulos */
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Transición sutil tipo despliegue de pliego */
+  --ease-scroll: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-reveal: 200ms;
+
+  font: 16px/1.55 var(--sans);
   color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
+  background-color: var(--bg);
+  color-scheme: light;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+}
 
-  @media (max-width: 1024px) {
-    font-size: 16px;
+/* Variante oscura sobria si el sistema prefiere dark mode */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #171513;
+    --surface: #201d1a;
+    --surface-muted: #292521;
+    --text: #efeae1;
+    --text-muted: #c2b8a8;
+    --border: #3b352f;
+    --code-bg: #2a2622;
+
+    --accent: #e08a4b;
+    --accent-hover: #eda066;
+    --accent-bg: rgba(224, 138, 75, 0.14);
+    --accent-border: rgba(224, 138, 75, 0.45);
+
+    --danger: #fca5a5;
+    --danger-bg: rgba(248, 113, 113, 0.14);
+    --success: #86efac;
+    --success-bg: rgba(74, 222, 128, 0.14);
+
+    --focus-ring: #f3b27e;
+    color-scheme: dark;
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+/* Animación corta de despliegue (como abrir un pliego sin estirar la página) */
+@keyframes scrollUnfold {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 
-  #social .button-icon {
-    filter: invert(1) brightness(2);
+/* Respeta la preferencia del usuario de reducir animaciones */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  /* Evita desbordamiento horizontal accidental en pantallas estrechas (360px) */
+  overflow-x: clip;
 }
 
 body {
   margin: 0;
+  min-width: 320px;
+  background-color: var(--bg);
+  color: var(--text);
+  overflow-x: clip;
 }
 
 #root {
-  width: 1126px;
-  max-width: 100%;
+  max-width: 1120px;
   margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
   min-height: 100svh;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  box-sizing: border-box;
+  gap: 16px;
+  animation: scrollUnfold var(--duration-reveal) var(--ease-scroll) both;
+}
+
+/* En móviles desde 360px aprovechamos mejor el ancho sin apretar */
+@media (min-width: 640px) {
+  #root {
+    padding: 24px;
+    gap: 20px;
+  }
 }
 
 h1,
-h2 {
+h2,
+h3 {
   font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+  color: var(--text);
+  line-height: 1.25;
+  margin-top: 0;
+  overflow-wrap: anywhere;
 }
 
 h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
-  margin: 0;
+  font-size: clamp(1.5rem, 4vw, 2.1rem);
+  margin-bottom: 8px;
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
+h2 {
+  font-size: clamp(1.2rem, 3vw, 1.5rem);
+  margin-bottom: 10px;
+}
+
+h3 {
+  font-size: clamp(1.05rem, 2.5vw, 1.2rem);
+  margin-bottom: 8px;
+}
+
+p {
+  margin: 0 0 10px;
+  overflow-wrap: anywhere;
+}
+
+/* Foco visible uniforme en elementos interactivos */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
   border-radius: 4px;
-  color: var(--text-h);
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--accent-hover);
+}
+
+button {
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--text);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 14px;
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--ease-scroll),
+    border-color 150ms var(--ease-scroll),
+    transform 150ms var(--ease-scroll);
+}
+
+button:hover:not(:disabled) {
+  background-color: var(--surface-muted);
+  border-color: var(--accent-border);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Botón principal de acción usando el acento editorial */
+button[type='submit'] {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+button[type='submit']:hover:not(:disabled) {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+@media (prefers-color-scheme: dark) {
+  button[type='submit'] {
+    color: #171513;
+  }
 }
 
 code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+  font-family: var(--mono);
+  font-size: 0.88em;
+  background-color: var(--code-bg);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* ==========================================================================
+ * Formularios, alertas, tarjetas y contenedores editoriales
+ * Pensados para separarse con claridad desde 360px sin saturar.
+ * ========================================================================== */
+
+/* Contenedor principal de login con aspecto de ficha/pliego limpio */
+.login-container {
+  width: 100%;
+  max-width: 440px;
+  margin: auto;
+  padding: 24px 20px;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  animation: scrollUnfold var(--duration-reveal) var(--ease-scroll) both;
+}
+
+/* Jerarquía y alineación editorial de la cabecera del login */
+.login-container h1 {
+  text-align: center;
+  font-size: clamp(1.45rem, 3.5vw, 1.85rem);
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.login-container h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 18px;
+}
+
+@media (min-width: 640px) {
+  .login-container {
+    padding: 32px 28px;
+  }
+}
+
+/* Cada campo del formulario va apilado verticalmente con respiro */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.form-group label,
+form label {
+  font-weight: 500;
+  color: var(--text);
+  line-height: 1.35;
+}
+
+/* Inputs, selects y textareas coherentes con la paleta */
+input[type='text'],
+input[type='email'],
+input[type='password'],
+input[type='number'],
+input[type='date'],
+select,
+textarea {
+  width: 100%;
+  min-width: 0;
+  font-family: var(--sans);
+  font-size: 1rem; /* Evita zoom automático molesto en móviles */
+  line-height: 1.4;
+  color: var(--text);
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 9px 12px;
+  transition:
+    border-color 150ms var(--ease-scroll),
+    background-color 150ms var(--ease-scroll);
+}
+
+input[type='checkbox'] {
+  width: auto;
+  min-width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 76px;
+}
+
+input:hover:not(:disabled),
+select:hover:not(:disabled),
+textarea:hover:not(:disabled) {
+  border-color: var(--accent-border);
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* Fila para campo de contraseña + botón Mostrar/Ocultar */
+.password-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.password-field input {
+  flex: 1 1 180px;
+}
+
+.password-field button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* Alertas dentro de formularios o vistas */
+.alert {
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  margin-bottom: 16px;
+  font-size: 0.95rem;
+}
+
+.alert-error {
+  color: var(--danger);
+  background-color: var(--danger-bg);
+  border-color: currentColor;
+}
+
+.alert-warning {
+  color: var(--text);
+  background-color: var(--accent-bg);
+  border-color: var(--accent-border);
 }
