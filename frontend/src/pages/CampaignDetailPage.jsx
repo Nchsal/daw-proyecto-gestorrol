@@ -309,7 +309,7 @@ export function CampaignDetailPage() {
   return (
     <main className="campaign-detail-page">
       <div className="page-nav">
-        <Link to="/">← Volver a campañas</Link>
+        <Link to="/">← Volver a Cuadernos de Campaña</Link>
       </div>
 
       <StatusToast toast={toast} onClose={() => setToast(null)} />
