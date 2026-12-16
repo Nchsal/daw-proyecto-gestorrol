@@ -594,3 +594,26 @@ textarea:disabled {
   font-size: 0.9rem;
   margin: 2px 0 0;
 }
+
+/* Iconos inline junto a enlaces, botones o distintivos de rol */
+.ui-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.ui-icon--role {
+  width: 20px;
+  height: 20px;
+}
+
+/* Enlaces y botones que combinan icono y etiqueta de texto */
+.session-actions a,
+.btn-link,
+.btn-secondary-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

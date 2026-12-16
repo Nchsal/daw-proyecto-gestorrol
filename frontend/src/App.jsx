@@ -6,8 +6,10 @@ import { LoginPage } from './pages/LoginPage';
 import { CampaignsPage } from './pages/CampaignsPage';
 import { CampaignDetailPage } from './pages/CampaignDetailPage';
 import { AdminPage } from './pages/AdminPage';
+import campanasIcon from './assets/icons/campanas.png';
+import adminIcon from './assets/icons/admin.png';
 
-// Barra superior con datos de sesión, acceso admin (si procede) y cierre de sesión
+// Barra superior con datos de sesión, accesos principales y cierre de sesión
 function SessionBar() {
   const { user, isAdmin, logout } = useAuth();
 
@@ -20,8 +22,28 @@ function SessionBar() {
       </div>
 
       <nav className="session-actions" aria-label="Navegación principal">
-        <Link to="/">Campañas</Link>
-        {isAdmin && <Link to="/admin">Panel Admin</Link>}
+        <Link to="/">
+          <img
+            src={campanasIcon}
+            alt=""
+            aria-hidden="true"
+            className="ui-icon"
+          />
+          <span>Campañas</span>
+        </Link>
+
+        {isAdmin && (
+          <Link to="/admin">
+            <img
+              src={adminIcon}
+              alt=""
+              aria-hidden="true"
+              className="ui-icon"
+            />
+            <span>Panel Admin</span>
+          </Link>
+        )}
+
         <button type="button" onClick={logout}>
           Cerrar sesión
         </button>
