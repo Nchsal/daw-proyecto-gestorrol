@@ -537,3 +537,60 @@ textarea:disabled {
     color: #171513;
   }
 }
+
+/* Botón enlace secundario para acciones complementarias en tarjetas */
+.btn-secondary-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    background-color 150ms var(--ease-scroll),
+    border-color 150ms var(--ease-scroll);
+}
+
+.btn-secondary-link:hover {
+  background-color: var(--surface-muted);
+  border-color: var(--accent-border);
+  color: var(--text);
+}
+
+/* Botón normal con acento editorial (para acciones no submit como "Nueva sesión") */
+.btn-accent {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.btn-accent:hover:not(:disabled) {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+@media (prefers-color-scheme: dark) {
+  .btn-accent {
+    color: #171513;
+  }
+}
+
+/* Bloque desplegable para el alta de sesión */
+.session-form-section {
+  background-color: var(--surface);
+  border: 1px solid var(--accent-border);
+  border-radius: 8px;
+  padding: 18px;
+  margin-bottom: 22px;
+  animation: scrollUnfold var(--duration-reveal) var(--ease-scroll) both;
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 0.9rem;
+  margin: 2px 0 0;
+}

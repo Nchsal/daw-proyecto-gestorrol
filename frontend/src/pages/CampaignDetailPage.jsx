@@ -1,6 +1,6 @@
 // frontend/src/pages/CampaignDetailPage.jsx
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { apiClient } from '../services/apiClient';
 import { AsyncStateView } from '../components/AsyncStateView';
 import { StatusToast } from '../components/StatusToast';
@@ -54,6 +54,7 @@ function buildEditForm(session) {
 export function CampaignDetailPage() {
   const { id } = useParams();
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const initialCampaign = location.state?.campaign || null;
 
   // Estados de la campaña y el listado de sesiones
@@ -61,6 +62,11 @@ export function CampaignDetailPage() {
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  // Controla si el formulario de nueva sesión está desplegado (se abre si llega ?crear=true)
+  const [showCreateForm, setShowCreateForm] = useState(
+    () => searchParams.get('crear') === 'true'
+  );
 
   // Estados del formulario de creación de sesión
   const [formData, setFormData] = useState(() => buildCreateForm(1));
@@ -79,6 +85,31 @@ export function CampaignDetailPage() {
 
   // Notificación visual compartida (éxito o error)
   const [toast, setToast] = useState(null);
+
+  // Sincroniza apertura si cambia el parámetro de consulta ?crear=true
+  useEffect(() => {
+    if (searchParams.get('crear') === 'true') {
+      setShowCreateForm(true);
+    }
+  }, [searchParams]);
+
+  // Cierra el formulario de alta y limpia el parámetro ?crear de la URL si existía
+  function closeCreateForm() {
+    setShowCreateForm(false);
+    setCreateFieldErrors({});
+    if (searchParams.has('crear')) {
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete('crear');
+      setSearchParams(nextParams, { replace: true });
+    }
+  }
+
+  // Abre el formulario de alta preparando el siguiente número de sesión
+  function openCreateForm() {
+    setShowCreateForm(true);
+    setCreateFieldErrors({});
+    setToast(null);
+  }
 
   // Último número de sesión registrado en la campaña actual
   const lastSessionNumber = useMemo(() => {
@@ -185,6 +216,7 @@ export function CampaignDetailPage() {
       const nextNum = getNextSessionNumber(updatedList);
       setFormData(buildCreateForm(nextNum));
       setHasEditedSessionNumber(false);
+      closeCreateForm();
 
       setToast({
         type: 'success',
@@ -275,7 +307,7 @@ export function CampaignDetailPage() {
   const isBusy = loading || submittingCreate || submittingEdit;
 
   return (
-    <section className="campaign-detail-page">
+    <main className="campaign-detail-page">
       <div className="page-nav">
         <Link to="/">← Volver a campañas</Link>
       </div>
@@ -283,83 +315,129 @@ export function CampaignDetailPage() {
       <StatusToast toast={toast} onClose={() => setToast(null)} />
 
       <header className="page-header">
-        <h1>{campaign?.nombre || `Campaña #${id}`}</h1>
-        {campaign?.sistemaJuego && <p>Sistema: {campaign.sistemaJuego}</p>}
-        {campaign?.descripcion && <p>{campaign.descripcion}</p>}
-        <button type="button" onClick={loadCampaignAndSessions} disabled={isBusy}>
-          Recargar sesiones
-        </button>
+        <div>
+          <p className="eyebrow">Diario de Sesiones · Mesa de Juego</p>
+          <h1>{campaign?.nombre || `Campaña #${id}`}</h1>
+          {campaign?.sistemaJuego && (
+            <p className="subtitle">Sistema: {campaign.sistemaJuego}</p>
+          )}
+          {campaign?.descripcion && <p>{campaign.descripcion}</p>}
+        </div>
+
+        <div className="card-actions">
+          {!showCreateForm && (
+            <button
+              type="button"
+              className="btn-accent"
+              onClick={openCreateForm}
+              disabled={isBusy}
+            >
+              Nueva sesión
+            </button>
+          )}
+          <button type="button" onClick={loadCampaignAndSessions} disabled={isBusy}>
+            Recargar
+          </button>
+        </div>
       </header>
 
-      <section className="session-form-section" aria-labelledby="new-session-heading">
-        <h2 id="new-session-heading">Nueva sesión</h2>
-        <form onSubmit={handleCreateSession} noValidate>
-          <div>
-            <label htmlFor="numeroSesion">Número de sesión</label>
-            <input
-              id="numeroSesion"
-              name="numeroSesion"
-              type="number"
-              min="1"
-              required
-              value={formData.numeroSesion}
-              onChange={handleCreateChange}
-              disabled={submittingCreate}
-            />
-            {lowSessionNumberWarning && <p role="status">{lowSessionNumberWarning}</p>}
-            {createFieldErrors.numeroSesion && <p role="alert">{createFieldErrors.numeroSesion}</p>}
+      {/* Formulario bajo demanda: solo se despliega al pulsar "Nueva sesión" o entrar desde ?crear=true */}
+      {showCreateForm && (
+        <section className="session-form-section" aria-labelledby="new-session-heading">
+          <div className="editorial-card-header">
+            <h2 id="new-session-heading">Nueva sesión</h2>
+            <button type="button" onClick={closeCreateForm} disabled={submittingCreate}>
+              Cancelar
+            </button>
           </div>
 
-          <div>
-            <label htmlFor="fecha">Fecha</label>
-            <input
-              id="fecha"
-              name="fecha"
-              type="date"
-              required
-              value={formData.fecha}
-              onChange={handleCreateChange}
-              disabled={submittingCreate}
-            />
-            {createFieldErrors.fecha && <p role="alert">{createFieldErrors.fecha}</p>}
-          </div>
+          <form onSubmit={handleCreateSession} noValidate>
+            <div className="form-group">
+              <label htmlFor="numeroSesion">Número de sesión</label>
+              <input
+                id="numeroSesion"
+                name="numeroSesion"
+                type="number"
+                min="1"
+                required
+                value={formData.numeroSesion}
+                onChange={handleCreateChange}
+                disabled={submittingCreate}
+              />
+              {lowSessionNumberWarning && <p role="status">{lowSessionNumberWarning}</p>}
+              {createFieldErrors.numeroSesion && (
+                <p role="alert" className="field-error">
+                  {createFieldErrors.numeroSesion}
+                </p>
+              )}
+            </div>
 
-          <div>
-            <label htmlFor="resumen">Resumen (opcional)</label>
-            <textarea
-              id="resumen"
-              name="resumen"
-              rows="3"
-              value={formData.resumen}
-              onChange={handleCreateChange}
-              disabled={submittingCreate}
-            />
-            {createFieldErrors.resumen && <p role="alert">{createFieldErrors.resumen}</p>}
-          </div>
+            <div className="form-group">
+              <label htmlFor="fecha">Fecha</label>
+              <input
+                id="fecha"
+                name="fecha"
+                type="date"
+                required
+                value={formData.fecha}
+                onChange={handleCreateChange}
+                disabled={submittingCreate}
+              />
+              {createFieldErrors.fecha && (
+                <p role="alert" className="field-error">
+                  {createFieldErrors.fecha}
+                </p>
+              )}
+            </div>
 
-          <div>
-            <label htmlFor="eventosPrincipales">Eventos principales (opcional)</label>
-            <textarea
-              id="eventosPrincipales"
-              name="eventosPrincipales"
-              rows="2"
-              value={formData.eventosPrincipales}
-              onChange={handleCreateChange}
-              disabled={submittingCreate}
-            />
-            {createFieldErrors.eventosPrincipales && (
-              <p role="alert">{createFieldErrors.eventosPrincipales}</p>
-            )}
-          </div>
+            <div className="form-group">
+              <label htmlFor="resumen">Resumen (opcional)</label>
+              <textarea
+                id="resumen"
+                name="resumen"
+                rows="3"
+                value={formData.resumen}
+                onChange={handleCreateChange}
+                disabled={submittingCreate}
+              />
+              {createFieldErrors.resumen && (
+                <p role="alert" className="field-error">
+                  {createFieldErrors.resumen}
+                </p>
+              )}
+            </div>
 
-          <button type="submit" disabled={submittingCreate}>
-            {submittingCreate ? 'Guardando sesión...' : 'Crear sesión'}
-          </button>
-        </form>
-      </section>
+            <div className="form-group">
+              <label htmlFor="eventosPrincipales">Eventos principales (opcional)</label>
+              <textarea
+                id="eventosPrincipales"
+                name="eventosPrincipales"
+                rows="2"
+                value={formData.eventosPrincipales}
+                onChange={handleCreateChange}
+                disabled={submittingCreate}
+              />
+              {createFieldErrors.eventosPrincipales && (
+                <p role="alert" className="field-error">
+                  {createFieldErrors.eventosPrincipales}
+                </p>
+              )}
+            </div>
+
+            <div className="session-edit-actions">
+              <button type="submit" disabled={submittingCreate}>
+                {submittingCreate ? 'Guardando sesión...' : 'Guardar sesión'}
+              </button>
+              <button type="button" onClick={closeCreateForm} disabled={submittingCreate}>
+                Cancelar
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
 
       <section className="sessions-list-section" aria-labelledby="sessions-heading">
-        <h2 id="sessions-heading">Sesiones registradas</h2>
+        <h2 id="sessions-heading">Sesiones registradas ({sessions.length})</h2>
 
         <AsyncStateView
           loading={loading}
@@ -384,7 +462,7 @@ export function CampaignDetailPage() {
                     >
                       <h3>Editando sesión #{sesion.numeroSesion}</h3>
 
-                      <div>
+                      <div className="form-group">
                         <label htmlFor={`edit-numero-${sesion.id}`}>Número de sesión</label>
                         <input
                           id={`edit-numero-${sesion.id}`}
@@ -397,11 +475,13 @@ export function CampaignDetailPage() {
                           disabled={submittingEdit}
                         />
                         {editFieldErrors.numeroSesion && (
-                          <p role="alert">{editFieldErrors.numeroSesion}</p>
+                          <p role="alert" className="field-error">
+                            {editFieldErrors.numeroSesion}
+                          </p>
                         )}
                       </div>
 
-                      <div>
+                      <div className="form-group">
                         <label htmlFor={`edit-fecha-${sesion.id}`}>Fecha</label>
                         <input
                           id={`edit-fecha-${sesion.id}`}
@@ -412,10 +492,14 @@ export function CampaignDetailPage() {
                           onChange={handleEditChange}
                           disabled={submittingEdit}
                         />
-                        {editFieldErrors.fecha && <p role="alert">{editFieldErrors.fecha}</p>}
+                        {editFieldErrors.fecha && (
+                          <p role="alert" className="field-error">
+                            {editFieldErrors.fecha}
+                          </p>
+                        )}
                       </div>
 
-                      <div>
+                      <div className="form-group">
                         <label htmlFor={`edit-resumen-${sesion.id}`}>Resumen</label>
                         <textarea
                           id={`edit-resumen-${sesion.id}`}
@@ -426,11 +510,13 @@ export function CampaignDetailPage() {
                           disabled={submittingEdit}
                         />
                         {editFieldErrors.resumen && (
-                          <p role="alert">{editFieldErrors.resumen}</p>
+                          <p role="alert" className="field-error">
+                            {editFieldErrors.resumen}
+                          </p>
                         )}
                       </div>
 
-                      <div>
+                      <div className="form-group">
                         <label htmlFor={`edit-eventos-${sesion.id}`}>
                           Eventos principales
                         </label>
@@ -443,7 +529,9 @@ export function CampaignDetailPage() {
                           disabled={submittingEdit}
                         />
                         {editFieldErrors.eventosPrincipales && (
-                          <p role="alert">{editFieldErrors.eventosPrincipales}</p>
+                          <p role="alert" className="field-error">
+                            {editFieldErrors.eventosPrincipales}
+                          </p>
                         )}
                       </div>
 
@@ -507,7 +595,7 @@ export function CampaignDetailPage() {
           </ul>
         </AsyncStateView>
       </section>
-    </section>
+    </main>
   );
 }
 

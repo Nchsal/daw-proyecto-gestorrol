@@ -22,25 +22,19 @@ function extractCampaigns(payload) {
 }
 
 export function CampaignsPage() {
-  // Estado con la lista de campañas devueltas por el backend
   const [campaigns, setCampaigns] = useState([]);
-  // Indica si hay una petición de carga en curso para mostrar el estado de carga
   const [loading, setLoading] = useState(true);
-  // Guarda un mensaje legible si falla la petición (red, 4xx o 5xx)
   const [error, setError] = useState('');
 
-  // Memorizamos la función con useCallback para poder invocarla tanto en useEffect
-  // como al pulsar "Recargar" o "Reintentar" sin recrear la función en cada render
+  // Carga el catálogo de cuadernos y mesas de campaña del usuario
   const fetchCampaigns = useCallback(async () => {
     setLoading(true);
     setError('');
 
     try {
-      // apiClient ya incluye la URL base (/api/v1) y el token Bearer si existe sesión activa
       const response = await apiClient.get('/campanas');
       setCampaigns(extractCampaigns(response.data));
     } catch (err) {
-      // Priorizamos el detalle del error RFC 9457 si el backend lo envía
       const message =
         err.response?.data?.detail ||
         err.response?.data?.message ||
@@ -48,50 +42,73 @@ export function CampaignsPage() {
       setError(message);
       setCampaigns([]);
     } finally {
-      // Cerramos siempre el estado de carga al terminar (con éxito o error)
       setLoading(false);
     }
   }, []);
 
-  // Ejecuta la carga inicial de campañas al montar el componente
   useEffect(() => {
     fetchCampaigns();
   }, [fetchCampaigns]);
 
   return (
-    <section className="campaigns-page">
+    <main className="campaigns-page">
       <header className="page-header">
-        <h1>Campañas</h1>
-        {/* Deshabilitamos el botón mientras carga para evitar envíos o lecturas duplicadas */}
+        <div>
+          <p className="eyebrow">Cuadernos y Mesas de Juego</p>
+          <h1>Campañas</h1>
+          <p className="subtitle">
+            Consulta tus diarios de sesión, registra nuevas partidas y gestiona la asistencia de los personajes en mesa.
+          </p>
+        </div>
+
         <button type="button" onClick={fetchCampaigns} disabled={loading}>
-          Recargar
+          {loading ? 'Cargando...' : 'Recargar'}
         </button>
       </header>
 
-      {/* Gestiona de forma centralizada la carga, el error con reintento y el listado vacío */}
       <AsyncStateView
         loading={loading}
         error={error}
         isEmpty={!loading && !error && campaigns.length === 0}
         onRetry={fetchCampaigns}
-        loadingMessage="Cargando campañas..."
+        loadingMessage="Cargando cuadernos de campaña..."
         emptyMessage="No hay campañas disponibles todavía."
       >
         <ul className="campaigns-list">
           {campaigns.map((campana) => (
             <li key={campana.id} className="campaign-card">
-              <h2>{campana.nombre}</h2>
-              {campana.sistemaJuego && <p>Sistema: {campana.sistemaJuego}</p>}
+              <div className="editorial-card-header">
+                <h2>{campana.nombre}</h2>
+                {campana.sistemaJuego && (
+                  <span className="badge">{campana.sistemaJuego}</span>
+                )}
+              </div>
+
               {campana.descripcion && <p>{campana.descripcion}</p>}
-              {/* Navega al detalle de la campaña y pasa el objeto inicial en state para evitar esperar si ya lo tenemos */}
-              <Link to={`/campanas/${campana.id}`} state={{ campaign: campana }}>
-                Ver sesiones
-              </Link>
+
+              {/* Dos accesos diferenciados en formato botón: listado limpio vs alta de sesión */}
+              <div className="card-actions">
+                <Link
+                  to={`/campanas/${campana.id}`}
+                  state={{ campaign: campana }}
+                  className="btn-link"
+                >
+                  Ver sesiones
+                </Link>
+
+                <Link
+                  to={`/campanas/${campana.id}?crear=true`}
+                  state={{ campaign: campana }}
+                  className="btn-secondary-link"
+                >
+                  Nueva sesión
+                </Link>
+              </div>
             </li>
           ))}
         </ul>
       </AsyncStateView>
-    </section>
+    </main>
   );
 }
 
