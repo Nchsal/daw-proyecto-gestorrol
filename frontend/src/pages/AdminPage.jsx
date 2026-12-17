@@ -16,6 +16,27 @@ function extractList(payload, fallbackKey) {
   return [];
 }
 
+// Normaliza textos para filtrar sin distinguir mayúsculas ni tildes
+function normalizeFilterText(value) {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+// Obtiene una etiqueta legible del usuario propietario del cuaderno
+function getOwnerLabel(campana) {
+  if (campana?.usuario?.email) {
+    return campana.usuario.email;
+  }
+  const ownerId = campana?.usuarioId ?? campana?.usuario_id;
+  if (ownerId != null) {
+    return `Usuario #${ownerId}`;
+  }
+  return 'Usuario no especificado';
+}
+
 export function AdminPage() {
   const [campaigns, setCampaigns] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -23,7 +44,7 @@ export function AdminPage() {
   const [filterText, setFilterText] = useState('');
   const [toast, setToast] = useState(null);
 
-  // Carga el catálogo de campañas para supervisión administrativa
+  // Carga el catálogo completo de campañas para supervisión administrativa
   const loadAdminOverview = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -47,13 +68,20 @@ export function AdminPage() {
     loadAdminOverview();
   }, [loadAdminOverview]);
 
-  // Filtrado en cliente por nombre o sistema de juego
+  // Filtrado en cliente por nombre, sistema o correo del usuario propietario
   const filteredCampaigns = campaigns.filter((campana) => {
-    const query = filterText.trim().toLowerCase();
+    const query = normalizeFilterText(filterText);
     if (!query) return true;
-    const nombre = (campana.nombre || '').toLowerCase();
-    const sistema = (campana.sistemaJuego || '').toLowerCase();
-    return nombre.includes(query) || sistema.includes(query);
+
+    const nombre = normalizeFilterText(campana?.nombre);
+    const sistema = normalizeFilterText(campana?.sistemaJuego);
+    const propietario = normalizeFilterText(getOwnerLabel(campana));
+
+    return (
+      nombre.includes(query) ||
+      sistema.includes(query) ||
+      propietario.includes(query)
+    );
   });
 
   function handleManualRefresh() {
@@ -74,7 +102,7 @@ export function AdminPage() {
           <p className="eyebrow">Archivo de Administración</p>
           <h1>Panel de control</h1>
           <p className="subtitle">
-            Supervisión de campañas activas, acceso rápido a sesiones y revisión de asistencia.
+            Supervisión de cuadernos registrados, usuario propietario de cada uno y acceso a sesiones.
           </p>
         </div>
 
@@ -87,14 +115,14 @@ export function AdminPage() {
       <section className="admin-controls" aria-label="Filtros del panel de administración">
         <div className="form-group">
           <label htmlFor="admin-filter-campaigns">
-            Filtrar campañas por título o sistema
+            Filtrar cuadernos por título, sistema o usuario propietario
           </label>
           <input
             id="admin-filter-campaigns"
             type="text"
             value={filterText}
             onChange={(e) => setFilterText(e.target.value)}
-            placeholder="Ej. La Llamada de Cthulhu, D&D..."
+            placeholder="Ej. Strahd, D&D, correo@ejemplo.com..."
             disabled={loading}
           />
         </div>
@@ -102,7 +130,7 @@ export function AdminPage() {
 
       <section aria-labelledby="admin-campaigns-heading">
         <h2 id="admin-campaigns-heading">
-          Campañas registradas ({filteredCampaigns.length})
+          Cuadernos registrados ({filteredCampaigns.length})
         </h2>
 
         <AsyncStateView
@@ -113,33 +141,40 @@ export function AdminPage() {
           loadingMessage="Cargando registros del archivo..."
           emptyMessage={
             filterText.trim()
-              ? 'Ninguna campaña coincide con el filtro actual.'
-              : 'No hay campañas registradas en el sistema.'
+              ? 'Ningún cuaderno coincide con el filtro actual.'
+              : 'No hay cuadernos registrados en el sistema.'
           }
         >
           <ul className="admin-list">
-            {filteredCampaigns.map((campana) => (
-              <li key={campana.id} className="editorial-card">
-                <div className="editorial-card-header">
-                  <h3>{campana.nombre}</h3>
-                  {campana.sistemaJuego && (
-                    <span className="badge">{campana.sistemaJuego}</span>
-                  )}
-                </div>
+            {filteredCampaigns.map((campana) => {
+              const ownerLabel = getOwnerLabel(campana);
 
-                {campana.descripcion && <p>{campana.descripcion}</p>}
+              return (
+                <li key={campana.id} className="editorial-card">
+                  <div className="editorial-card-header">
+                    <h3>{campana.nombre}</h3>
+                    <div className="card-meta">
+                      <span className="badge">Propietario: {ownerLabel}</span>
+                      {campana.sistemaJuego && (
+                        <span className="badge">{campana.sistemaJuego}</span>
+                      )}
+                    </div>
+                  </div>
 
-                <div className="card-actions">
-                  <Link
-                    to={`/campanas/${campana.id}`}
-                    state={{ campaign: campana }}
-                    className="btn-link"
-                  >
-                    Gestionar sesiones y asistencia
-                  </Link>
-                </div>
-              </li>
-            ))}
+                  {campana.descripcion && <p>{campana.descripcion}</p>}
+
+                  <div className="card-actions">
+                    <Link
+                      to={`/campanas/${campana.id}`}
+                      state={{ campaign: campana }}
+                      className="btn-link"
+                    >
+                      Gestionar sesiones y asistencia
+                    </Link>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </AsyncStateView>
       </section>
