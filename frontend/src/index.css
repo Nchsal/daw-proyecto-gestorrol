@@ -1,0 +1,833 @@
+/* frontend/src/index.css
+ * Base visual minimalista y editorial ("pergamino limpio").
+ * Pensada para alta legibilidad (WCAG AA), un único color de acento
+ * y un despliegue sutil sin sobrecargar en pantallas desde 360px.
+ */
+
+:root {
+  /* Paleta pergamino limpio (modo claro por defecto) */
+  --bg: #f6f2ea;             /* Papel hueso suave, sin ruido ni textura pesada */
+  --surface: #fcfaf5;        /* Tarjetas y paneles ligeramente más claros */
+  --surface-muted: #ede7da;  /* Cabeceras suaves o zonas secundarias */
+  --text: #2c2722;           /* Tinta oscura cálida (alto contraste sobre #f6f2ea/#fcfaf5) */
+  --text-muted: #5c5349;     /* Texto secundario legible (cumple WCAG AA en tamaños estándar) */
+  --border: #d6cec0;         /* Borde fino editorial */
+  --code-bg: #ebe4d6;
+
+  /* Un único color de acento: cobre/ámbar apagado */
+  --accent: #9a4e1c;
+  --accent-hover: #7d3e14;
+  --accent-bg: rgba(154, 78, 28, 0.1);
+  --accent-border: rgba(154, 78, 28, 0.45);
+
+  /* Estados semánticos sobrios */
+  --danger: #991b1b;
+  --danger-bg: rgba(153, 27, 27, 0.08);
+  --success: #166534;
+  --success-bg: rgba(22, 101, 52, 0.08);
+
+  /* Foco visible claro para navegación con teclado */
+  --focus-ring: #7d3e14;
+
+  /* Tipografía y ritmo */
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --heading: Georgia, 'Times New Roman', serif; /* Toque editorial sobrio en títulos */
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Transición sutil tipo despliegue de pliego */
+  --ease-scroll: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-reveal: 200ms;
+
+  font: 16px/1.55 var(--sans);
+  color: var(--text);
+  background-color: var(--bg);
+  color-scheme: light;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Variante oscura sobria si el sistema prefiere dark mode */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #171513;
+    --surface: #201d1a;
+    --surface-muted: #292521;
+    --text: #efeae1;
+    --text-muted: #c2b8a8;
+    --border: #3b352f;
+    --code-bg: #2a2622;
+
+    --accent: #e08a4b;
+    --accent-hover: #eda066;
+    --accent-bg: rgba(224, 138, 75, 0.14);
+    --accent-border: rgba(224, 138, 75, 0.45);
+
+    --danger: #fca5a5;
+    --danger-bg: rgba(248, 113, 113, 0.14);
+    --success: #86efac;
+    --success-bg: rgba(74, 222, 128, 0.14);
+
+    --focus-ring: #f3b27e;
+    color-scheme: dark;
+  }
+}
+
+/* Animación corta de despliegue (como abrir un pliego sin estirar la página) */
+@keyframes scrollUnfold {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Respeta la preferencia del usuario de reducir animaciones */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  /* Evita desbordamiento horizontal accidental en pantallas estrechas (360px) */
+  overflow-x: clip;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background-color: var(--bg);
+  color: var(--text);
+  overflow-x: clip;
+}
+
+#root {
+  max-width: 1120px;
+  margin: 0 auto;
+  min-height: 100svh;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: scrollUnfold var(--duration-reveal) var(--ease-scroll) both;
+}
+
+/* En móviles desde 360px aprovechamos mejor el ancho sin apretar */
+@media (min-width: 640px) {
+  #root {
+    padding: 24px;
+    gap: 20px;
+  }
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--heading);
+  color: var(--text);
+  line-height: 1.25;
+  margin-top: 0;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font-size: clamp(1.5rem, 4vw, 2.1rem);
+  margin-bottom: 8px;
+}
+
+h2 {
+  font-size: clamp(1.2rem, 3vw, 1.5rem);
+  margin-bottom: 10px;
+}
+
+h3 {
+  font-size: clamp(1.05rem, 2.5vw, 1.2rem);
+  margin-bottom: 8px;
+}
+
+p {
+  margin: 0 0 10px;
+  overflow-wrap: anywhere;
+}
+
+/* Foco visible uniforme en elementos interactivos */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--accent-hover);
+}
+
+button {
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--text);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 14px;
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--ease-scroll),
+    border-color 150ms var(--ease-scroll),
+    transform 150ms var(--ease-scroll);
+}
+
+button:hover:not(:disabled) {
+  background-color: var(--surface-muted);
+  border-color: var(--accent-border);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Botón principal de acción usando el acento editorial */
+button[type='submit'] {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+button[type='submit']:hover:not(:disabled) {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+@media (prefers-color-scheme: dark) {
+  button[type='submit'] {
+    color: #171513;
+  }
+}
+
+code {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  background-color: var(--code-bg);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* ==========================================================================
+ * Formularios, alertas, tarjetas y contenedores editoriales
+ * Pensados para separarse con claridad desde 360px sin saturar.
+ * ========================================================================== */
+
+/* Contenedor principal de login con aspecto de ficha/pliego limpio */
+.login-container {
+  width: 100%;
+  max-width: 440px;
+  margin: auto;
+  padding: 24px 20px;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  animation: scrollUnfold var(--duration-reveal) var(--ease-scroll) both;
+}
+
+/* Jerarquía y alineación editorial de la cabecera del login */
+.login-container h1 {
+  text-align: center;
+  font-size: clamp(1.45rem, 3.5vw, 1.85rem);
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.login-container h2 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 18px;
+}
+
+@media (min-width: 640px) {
+  .login-container {
+    padding: 32px 28px;
+  }
+}
+
+/* Cada campo del formulario va apilado verticalmente con respiro */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.form-group label,
+form label {
+  font-weight: 500;
+  color: var(--text);
+  line-height: 1.35;
+}
+
+/* Inputs, selects y textareas coherentes con la paleta */
+input[type='text'],
+input[type='email'],
+input[type='password'],
+input[type='number'],
+input[type='date'],
+select,
+textarea {
+  width: 100%;
+  min-width: 0;
+  font-family: var(--sans);
+  font-size: 1rem; /* Evita zoom automático molesto en móviles */
+  line-height: 1.4;
+  color: var(--text);
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 9px 12px;
+  transition:
+    border-color 150ms var(--ease-scroll),
+    background-color 150ms var(--ease-scroll);
+}
+
+input[type='checkbox'] {
+  width: auto;
+  min-width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 76px;
+}
+
+input:hover:not(:disabled),
+select:hover:not(:disabled),
+textarea:hover:not(:disabled) {
+  border-color: var(--accent-border);
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* Fila para campo de contraseña + botón Mostrar/Ocultar */
+.password-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.password-field input {
+  flex: 1 1 180px;
+}
+
+.password-field button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* Alertas dentro de formularios o vistas */
+.alert {
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  margin-bottom: 16px;
+  font-size: 0.95rem;
+}
+
+.alert-error {
+  color: var(--danger);
+  background-color: var(--danger-bg);
+  border-color: currentColor;
+}
+
+.alert-warning {
+  color: var(--text);
+  background-color: var(--accent-bg);
+  border-color: var(--accent-border);
+}
+
+/* ==========================================================================
+ * Barra de sesión, cabeceras de sección y tarjetas editoriales (responsive 360px)
+ * ========================================================================== */
+
+.session-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 16px;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.session-info {
+  font-size: 0.92rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.session-info strong {
+  color: var(--text);
+}
+
+.session-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.session-actions a {
+  font-weight: 500;
+  text-decoration: none;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+
+.session-actions a:hover {
+  background-color: var(--accent-bg);
+}
+
+.page-nav {
+  margin-bottom: 12px;
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.eyebrow {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.subtitle {
+  color: var(--text-muted);
+  max-width: 62ch;
+}
+
+.admin-controls {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+.admin-controls .form-group {
+  margin-bottom: 0;
+}
+
+.admin-list,
+.campaigns-list,
+.sessions-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.editorial-card,
+.campaign-card,
+.session-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  animation: scrollUnfold var(--duration-reveal) var(--ease-scroll) both;
+}
+
+.editorial-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.editorial-card-header h3 {
+  margin-bottom: 0;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--accent);
+  background-color: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+
+.card-actions,
+.session-actions,
+.session-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.btn-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--accent-border);
+  background-color: var(--accent-bg);
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.btn-link:hover {
+  background-color: var(--accent);
+  color: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  .btn-link:hover {
+    color: #171513;
+  }
+}
+
+/* Botón enlace secundario para acciones complementarias en tarjetas */
+.btn-secondary-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    background-color 150ms var(--ease-scroll),
+    border-color 150ms var(--ease-scroll);
+}
+
+.btn-secondary-link:hover {
+  background-color: var(--surface-muted);
+  border-color: var(--accent-border);
+  color: var(--text);
+}
+
+/* Botón normal con acento editorial (para acciones no submit como "Nueva sesión") */
+.btn-accent {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.btn-accent:hover:not(:disabled) {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+@media (prefers-color-scheme: dark) {
+  .btn-accent {
+    color: #171513;
+  }
+}
+
+/* Bloque desplegable para el alta de sesión */
+.session-form-section {
+  background-color: var(--surface);
+  border: 1px solid var(--accent-border);
+  border-radius: 8px;
+  padding: 18px;
+  margin-bottom: 22px;
+  animation: scrollUnfold var(--duration-reveal) var(--ease-scroll) both;
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 0.9rem;
+  margin: 2px 0 0;
+}
+
+/* Iconos inline junto a enlaces, botones o distintivos de rol */
+.ui-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.ui-icon--role {
+  width: 20px;
+  height: 20px;
+}
+
+/* Enlaces y botones que combinan icono y etiqueta de texto */
+.session-actions a,
+.btn-link,
+.btn-secondary-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text);
+  background-color: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+
+/* Bloque desplegable para el alta de campaña */
+.campaign-form-section {
+  background-color: var(--surface);
+  border: 1px solid var(--accent-border);
+  border-radius: 8px;
+  padding: 18px;
+  margin-bottom: 22px;
+  animation: scrollUnfold var(--duration-reveal) var(--ease-scroll) both;
+}
+
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.checkbox-label input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.card-header-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.more-menu-container {
+  position: relative;
+}
+
+.more-menu-trigger {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 4px 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.more-menu-popover {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 20;
+  min-width: 145px;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+.more-menu-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  padding: 8px 10px;
+  color: var(--text);
+  font-size: 0.92rem;
+}
+
+.more-menu-item:hover:not(:disabled) {
+  background-color: var(--surface-muted);
+}
+
+.more-menu-item--danger {
+  color: var(--danger);
+}
+
+.campaign-edit-form {
+  margin-top: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.delete-confirm-box {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--danger);
+  background-color: rgba(217, 72, 62, 0.08);
+}
+
+.delete-confirm-text {
+  margin: 0 0 10px;
+  font-size: 0.94rem;
+}
+
+.btn-danger {
+  background-color: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+}
+
+.btn-danger:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.btn-filter-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.filter-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background-color: var(--accent);
+}
+
+.filter-panel {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+
+.search-input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search-input-wrapper input,
+.filter-panel select,
+.campaign-form-section select,
+.campaign-edit-form select {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+
+.filter-footer {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.filter-count {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+/* Cabecera uniforme de tarjetas de cuadernos: título + menú ⋮ arriba, metadatos debajo */
+.campaign-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.campaign-card-title {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.campaign-card .card-meta {
+  margin-top: 8px;
+}

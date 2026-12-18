@@ -37,7 +37,8 @@ const responderConflictoNombre = (req, res) => {
 
 export const obtenerCampanas = async (req, res, next) => {
   try {
-    const campanas = await obtenerCampanasService();
+    // Pasamos req.user al servicio para filtrar por propietario o permitir todo a admin
+    const campanas = await obtenerCampanasService(req.user);
     return res.status(200).json({
       message: 'Campañas obtenidas con éxito',
       data: campanas
@@ -62,7 +63,7 @@ export const crearCampana = async (req, res, next) => {
       });
     }
 
-    const usuarioId = req.user.id;
+    const usuarioId = Number(req.user.id);
 
     const nuevaCampana = await crearCampanaService({
       nombre: nombre.trim(),
@@ -102,7 +103,7 @@ export const obtenerCampanaPorId = async (req, res, next) => {
     }
 
     const esAdmin = req.user.rol === 'admin';
-    const esPropietario = campana.usuarioId === req.user.id;
+    const esPropietario = Number(campana.usuarioId) === Number(req.user.id);
 
     if (!esAdmin && !esPropietario) {
       return res.status(403).json({
@@ -140,7 +141,7 @@ export const actualizarCampana = async (req, res, next) => {
     }
 
     const esAdmin = req.user.rol === 'admin';
-    const esPropietario = campanaExistente.usuarioId === req.user.id;
+    const esPropietario = Number(campanaExistente.usuarioId) === Number(req.user.id);
 
     if (!esAdmin && !esPropietario) {
       return res.status(403).json({
@@ -226,7 +227,7 @@ export const eliminarCampana = async (req, res, next) => {
     }
 
     const esAdmin = req.user.rol === 'admin';
-    const esPropietario = campanaExistente.usuarioId === req.user.id;
+    const esPropietario = Number(campanaExistente.usuarioId) === Number(req.user.id);
 
     if (!esAdmin && !esPropietario) {
       return res.status(403).json({
