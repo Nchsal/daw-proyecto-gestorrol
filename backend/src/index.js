@@ -11,9 +11,31 @@ import personajeRoutes from './routes/personajeRoutes.js';
 const app = express();
 const PORT = process.env.PORT || 4000;
 
-// Middlewares globales
-app.use(cors());
+// Orígenes permitidos: usa CORS_ORIGINS en Render (separados por coma) o cae al frontend oficial
+const defaultOrigins = ['https://daw-gestorrol-web.onrender.com'];
+const envOrigins = (process.env.CORS_ORIGINS || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+const allowedOrigins = envOrigins.length > 0 ? envOrigins : defaultOrigins;
+
+const corsOptions = {
+  origin: (origin, callback) => {
+    // Permite peticiones sin Origin (curl, healthchecks internos, server-to-server)
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error(`Origen no permitido por CORS: ${origin}`));
+  },
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  optionsSuccessStatus: 204
+};
+
+// Middlewares globales (CORS antes de las rutas para que el preflight OPTIONS responda bien)
+app.use(cors(corsOptions));
 app.use(express.json());
+
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/campanas', campanaRoutes);
 app.use('/api/v1/sesiones', sesionRoutes);
